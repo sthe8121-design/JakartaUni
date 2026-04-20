@@ -1,0 +1,1531 @@
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Jakarta University Explorer</title>
+      <script src="https://cdn.tailwindcss.com"></script>
+      <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+      <script>
+          tailwind.config = {
+              theme: {
+                  extend: {
+                      colors: {
+                          brand: {
+                              lightBlue: '#D4E9F7',
+                              gold: '#E1A948',
+                              navy: '#0E2A47',
+                              grey: '#4A4A4A',
+                              mist: '#F7F9FA'
+                          }
+                      }
+                  }
+              }
+          }
+      </script>
+      <style>
+          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+          * { font-family: 'Inter', sans-serif; }
+
+          .card-stack { position: relative; width: 340px; height: 490px; margin: 0 auto; }
+          .uni-card {
+              position: absolute; inset: 0;
+              border-radius: 20px;
+              cursor: grab;
+              user-select: none;
+              transition: transform 0.08s ease;
+              box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+              overflow: hidden;
+              background: white;
+          }
+          .uni-card:active { cursor: grabbing; }
+          .uni-card.back-1 { transform: scale(0.95) translateY(12px); z-index: 1; }
+          .uni-card.back-2 { transform: scale(0.90) translateY(24px); z-index: 0; }
+          .uni-card.top    { z-index: 10; }
+
+          .stamp-like {
+              position: absolute; top: 28px; left: 20px;
+              border: 4px solid #10B981; color: #10B981;
+              font-weight: 800; font-size: 1.4rem; padding: 4px 14px;
+              border-radius: 8px; transform: rotate(-15deg);
+              opacity: 0; transition: opacity 0.15s;
+              text-transform: uppercase; letter-spacing: 2px;
+              background: rgba(255,255,255,0.88); z-index: 20;
+          }
+          .stamp-pass {
+              position: absolute; top: 28px; right: 20px;
+              border: 4px solid #EF4444; color: #EF4444;
+              font-weight: 800; font-size: 1.4rem; padding: 4px 14px;
+              border-radius: 8px; transform: rotate(15deg);
+              opacity: 0; transition: opacity 0.15s;
+              text-transform: uppercase; letter-spacing: 2px;
+              background: rgba(255,255,255,0.88); z-index: 20;
+          }
+
+          .card-header {
+              height: 155px;
+              display: flex; flex-direction: column;
+              justify-content: flex-end;
+              padding: 16px;
+              position: relative;
+          }
+          .card-header::after {
+              content: '';
+              position: absolute; inset: 0;
+              background: linear-gradient(to bottom, transparent 20%, rgba(0,0,0,0.52));
+          }
+          .card-header-text { position: relative; z-index: 2; }
+
+          .stat-pill {
+              display: flex; align-items: center; gap: 6px;
+              background: #F7F9FA; border-radius: 10px;
+              padding: 7px 10px; font-size: 0.75rem;
+          }
+          .stat-pill .label { color: #4A4A4A; }
+          .stat-pill .value { font-weight: 700; color: #0E2A47; margin-left: auto; }
+
+          .match-card {
+              display: flex; align-items: center;
+              background: white; border-radius: 14px;
+              padding: 10px 12px; margin-bottom: 8px;
+              box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+              border-left: 4px solid;
+              transition: transform 0.2s;
+          }
+          .match-card:hover { transform: translateX(4px); }
+
+          .action-btn {
+              width: 58px; height: 58px; border-radius: 50%;
+              display: flex; align-items: center; justify-content: center;
+              font-size: 1.4rem; cursor: pointer; border: none;
+              transition: transform 0.15s, box-shadow 0.15s;
+              box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+          }
+          .action-btn:hover { transform: scale(1.12); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+          .btn-pass  { background: white; color: #EF4444; }
+          .btn-info  { background: white; color: #3B82F6; width: 46px; height: 46px; font-size: 1.1rem; }
+          .btn-like  { background: #E1A948; color: white; }
+
+          .chip {
+              padding: 6px 14px; border-radius: 999px; font-size: 0.78rem;
+              font-weight: 600; cursor: pointer; border: 2px solid transparent;
+              transition: all 0.2s; text-align: left;
+          }
+          .chip.active   { border-color: #E1A948; background: #E1A948; color: white; }
+          .chip.inactive { border-color: #e5e7eb; background: white; color: #4A4A4A; }
+
+          .swipe-left  { animation: swipeLeft  0.45s ease forwards; }
+          .swipe-right { animation: swipeRight 0.45s ease forwards; }
+          @keyframes swipeLeft  { to { transform: translateX(-140%) rotate(-25deg); opacity: 0; } }
+          @keyframes swipeRight { to { transform: translateX( 140%) rotate( 25deg); opacity: 0; } }
+
+          .modal-overlay {
+              position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+              z-index: 100; display: flex; align-items: center; justify-content: center;
+              padding: 20px;
+          }
+          .modal-box {
+              background: white; border-radius: 20px; max-width: 420px; width: 100%;
+              max-height: 88vh; overflow-y: auto;
+              box-shadow: 0 30px 80px rgba(0,0,0,0.25);
+          }
+
+          ::-webkit-scrollbar { width: 5px; }
+          ::-webkit-scrollbar-track { background: #F7F9FA; }
+          ::-webkit-scrollbar-thumb { background: #D4E9F7; border-radius: 10px; }
+      </style>
+  </head>
+  <body class="bg-brand-mist min-h-screen">
+
+      <!-- Top Nav -->
+      <nav class="bg-brand-navy text-white px-4 py-3 flex justify-between items-center sticky top-0 z-50 shadow-lg">
+          <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-brand-gold flex items-center justify-center text-xl font-bold">🎓</div>
+              <div>
+                  <p class="font-bold text-sm leading-tight">Jakarta Uni Explorer</p>
+                  <p class="text-brand-gold text-xs">🇮🇩 Find Your University</p>
+              </div>
+          </div>
+          <div class="flex items-center gap-2">
+              <button onclick="showMatches()"
+                  class="relative px-3 py-1.5 bg-brand-gold rounded-lg text-sm font-semibold flex items-center gap-1">
+                  <i class="ri-heart-fill"></i> <span data-t="savedBtn">Saved</span>
+                  <span id="matchCount"
+                      class="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">0</span>
+              </button>
+              <button id="btnEn" onclick="toggleLang('en')"
+                  class="px-2 py-1 text-xs rounded bg-white text-brand-navy font-semibold">EN</button>
+              <button id="btnKr" onclick="toggleLang('kr')"
+                  class="px-2 py-1 text-xs rounded bg-transparent text-white font-semibold border border-white">한</button>
+          </div>
+      </nav>
+
+      <!-- Hero Banner -->
+      <div class="bg-gradient-to-r from-brand-navy to-blue-800 text-white py-6 px-4 text-center">
+          <p class="text-brand-gold text-xs font-semibold uppercase tracking-widest mb-1" data-t="heroBadge">
+              🇮🇩 Jakarta · 2026 Academic Destination Guide
+          </p>
+          <h1 class="text-xl md:text-2xl font-bold" data-t="heroTitle">Swipe to Find Your University</h1>
+          <p class="text-brand-lightBlue text-xs mt-1 max-w-md mx-auto" data-t="heroSub">
+              Explore Jakarta's top universities across all streams. Save the ones you love.
+          </p>
+      </div>
+
+      <!-- Main Layout -->
+      <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col lg:flex-row gap-6">
+
+          <!-- LEFT: Filters -->
+          <aside class="lg:w-56 flex-shrink-0">
+              <div class="bg-white rounded-2xl shadow p-4 sticky top-20">
+                  <p class="text-xs font-bold text-brand-grey uppercase tracking-widest mb-3" data-t="filterLabel">Stream</p>
+                  <div class="flex flex-col gap-2" id="filterChips">
+                      <button onclick="setFilter('all',this)" class="chip active">🎓 All</button>
+                      <button onclick="setFilter('science',this)" class="chip inactive">🔬 Science</button>
+                      <button onclick="setFilter('business',this)" class="chip inactive">📊 Business</button>
+                      <button onclick="setFilter('arts',this)" class="chip inactive">🎨 Arts</button>
+                      <button onclick="setFilter('tech',this)" class="chip inactive">💻 Technology</button>
+                  </div>
+                  <hr class="my-4">
+                  <p class="text-xs font-bold text-brand-grey uppercase tracking-widest mb-3" data-t="typeLabel">Type</p>
+                  <div class="flex flex-col gap-2" id="typeChips">
+                      <button onclick="setType('all',this)" class="chip active">🏛️ All Types</button>
+                      <button onclick="setType('Public',this)" class="chip inactive">🟢 Public</button>
+                      <button onclick="setType('Private',this)" class="chip inactive">🟠 Private</button>
+                      <button onclick="setType('International',this)" class="chip inactive">🌏 International</button>
+                  </div>
+                  <hr class="my-4">
+                  <button onclick="resetDeck()"
+                      class="w-full py-2 bg-brand-lightBlue text-brand-navy text-sm font-semibold rounded-xl hover:bg-opacity-80 transition">
+                      <i class="ri-refresh-line mr-1"></i><span data-t="resetBtn">Reset Deck</span>
+                  </button>
+              </div>
+          </aside>
+
+          <!-- CENTER: Card Stack -->
+          <div class="flex-1 flex flex-col items-center">
+
+              <!-- Progress -->
+              <div class="w-full max-w-sm mb-4">
+                  <div class="flex justify-between text-xs text-brand-grey mb-1">
+                      <span data-t="progressLabel">Exploring</span>
+                      <span id="progressText">0 / 0</span>
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-1.5">
+                      <div id="progressBar" class="bg-brand-gold h-1.5 rounded-full transition-all" style="width:0%"></div>
+                  </div>
+              </div>
+
+              <!-- Card Stack -->
+              <div class="card-stack mb-5" id="cardStack"></div>
+
+              <!-- Hint -->
+              <p class="text-xs text-brand-grey mb-4 text-center" data-t="swipeHint">
+                  ← Swipe left to pass &nbsp;·&nbsp; Swipe right to save →
+              </p>
+
+              <!-- Action Buttons -->
+              <div class="flex items-center gap-4">
+                  <button class="action-btn btn-pass" onclick="swipeCard('left')" title="Pass">✕</button>
+                  <button class="action-btn btn-info" onclick="openModal()" title="Details" style="width:46px;height:46px;font-size:1.1rem;background:white;color:#3B82F6;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;box-shadow:0 4px 14px rgba(0,0,0,0.15);">
+                      <i class="ri-information-line"></i>
+                  </button>
+                  <button class="action-btn btn-like" onclick="swipeCard('right')" title="Save">♥</button>
+              </div>
+              <p class="text-xs text-gray-400 mt-3" data-t="keyHint">⌨️ ← pass · → save · ↑ details · Esc close</p>
+          </div>
+
+          <!-- RIGHT: Saved List -->
+          <aside class="lg:w-72 flex-shrink-0">
+              <div class="bg-white rounded-2xl shadow p-4 sticky top-20 max-h-[80vh] overflow-y-auto">
+                  <p class="text-xs font-bold text-brand-grey uppercase tracking-widest mb-3" data-t="savedLabel">Saved Universities</p>
+                  <div id="savedList">
+                      <div class="text-center py-8 text-brand-grey text-sm">
+                          <div class="text-3xl mb-2">💛</div>
+                          <p data-t="savedEmpty">Swipe right to save universities here</p>
+                      </div>
+                  </div>
+                  <div id="savedActions" class="mt-3 hidden">
+                      <button onclick="clearSaved()"
+                          class="w-full py-2 text-red-400 text-xs font-semibold hover:text-red-600 transition">
+                          <i class="ri-delete-bin-line mr-1"></i><span data-t="clearBtn">Clear All</span>
+                      </button>
+                  </div>
+              </div>
+          </aside>
+      </div>
+
+      <!-- Detail Modal -->
+      <div id="detailModal" class="modal-overlay hidden">
+          <div class="modal-box">
+              <div id="modalContent"></div>
+          </div>
+      </div>
+
+      <!-- Saved Modal (mobile) -->
+      <div id="savedModal" class="modal-overlay hidden">
+          <div class="modal-box p-6">
+              <div class="flex justify-between items-center mb-4">
+                  <h3 class="font-bold text-brand-navy text-lg" data-t="savedLabel">Saved Universities</h3>
+                  <button onclick="document.getElementById('savedModal').classList.add('hidden')"
+                      class="text-brand-grey hover:text-brand-navy text-xl"><i class="ri-close-line"></i></button>
+              </div>
+              <div id="savedModalList"></div>
+          </div>
+      </div>
+
+      <script>
+          // ── Data ──────────────────────────────────────────────────────
+          const universities = [
+              // SCIENCE
+              { id:1, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'UI – FMIPA', full:'Universitas Indonesia – FMIPA', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 Indonesia',
+                majors:['Physics','Chemistry','Biology','Mathematics'],
+                requirement:'SNBT · UTBK 650+', scholarship:true, tuition:'IDR 0–5M/sem', intl:false,
+                about:'The top-ranked science faculty in Indonesia, producing leading researchers and scientists across natural sciences and mathematics.',
+                gradient:'linear-gradient(135deg,#1e3a5f,#2563EB)', icon:'🧪' },
+              { id:2, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'UI – FT', full:'Universitas Indonesia – Faculty of Engineering', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 Engineering ID',
+                majors:['Civil Eng','Electrical Eng','Chemical Eng'],
+                requirement:'SNBT · UTBK 680+', scholarship:true, tuition:'IDR 0–7.5M/sem', intl:false,
+                about:'The most prestigious engineering school in Indonesia with strong industry ties, cutting-edge labs, and a powerful alumni network.',
+                gradient:'linear-gradient(135deg,#1e3a5f,#1D4ED8)', icon:'⚙️' },
+              { id:3, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'Prasetiya Mulya STEM', full:'Prasetiya Mulya School of STEM', type:'Private', typeColor:'#F97316',
+                location:'South Tangerang', ranking:'Top STEM Private',
+                majors:['Food Technology','Biotechnology','Industrial Eng','Environmental Eng'],
+                requirement:'Diploma · Entrance Test · Interview', scholarship:true, tuition:'IDR 15–25M/sem', intl:false,
+                about:'Bridges science and business with applied STEM programs and strong entrepreneurship integration, preparing graduates for industry leadership.',
+                gradient:'linear-gradient(135deg,#7C3AED,#4F46E5)', icon:'🔭' },
+              { id:4, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'Monash – Science', full:'Monash University Indonesia – Science', type:'International', typeColor:'#0EA5E9',
+                location:'BSD City, Tangerang', ranking:'QS Top 60 World',
+                majors:['Data Science','Environmental Sci','Biomedical Sci'],
+                requirement:'IELTS 6.5 · A-Level / IB', scholarship:true, tuition:'IDR 60–90M/sem', intl:true,
+                about:'World-class Australian science education in Indonesia. Globally recognised degrees with strong research excellence and international faculty.',
+                gradient:'linear-gradient(135deg,#003087,#0057B8)', icon:'🌏' },
+              { id:5, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'Trisakti University', full:'Universitas Trisakti – Industrial Technology', type:'Private', typeColor:'#F97316',
+                location:'West Jakarta', ranking:'Top 10 Private',
+                majors:['Industrial Eng','Architecture','Petroleum Eng'],
+                requirement:'High School Diploma · Interview', scholarship:true, tuition:'IDR 10–18M/sem', intl:false,
+                about:'One of Jakarta\'s oldest private universities, renowned for engineering and architecture with strong alumni networks across Indonesian industry.',
+                gradient:'linear-gradient(135deg,#991B1B,#DC2626)', icon:'🏗️' },
+              { id:6, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'Binus – Engineering', full:'Bina Nusantara – Engineering', type:'Private', typeColor:'#F97316',
+                location:'West Jakarta', ranking:'Top 5 Private',
+                majors:['Mechanical Eng','Civil Eng','Food Technology'],
+                requirement:'High School Diploma · Entrance Exam', scholarship:true, tuition:'IDR 12–20M/sem', intl:false,
+                about:'One of Indonesia\'s most innovative private universities, consistently ranked top for technology and engineering with modern facilities.',
+                gradient:'linear-gradient(135deg,#0E2A47,#1e4d7a)', icon:'🛠️' },
+
+              // BUSINESS
+              { id:7, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'UI – FEB', full:'Universitas Indonesia – Faculty of Economics & Business', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 Business ID',
+                majors:['Management','Accounting','Economics','Islamic Economics'],
+                requirement:'SNBT · UTBK 670+', scholarship:true, tuition:'IDR 0–7.5M/sem', intl:false,
+                about:'The premier business and economics faculty in Indonesia, producing top executives, economists, and policymakers for decades.',
+                gradient:'linear-gradient(135deg,#064E3B,#059669)', icon:'📈' },
+              { id:8, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'Prasetiya Mulya Business', full:'Prasetiya Mulya Business School', type:'Private', typeColor:'#F97316',
+                location:'South Tangerang', ranking:'#1 Private Business',
+                majors:['Business Management','Entrepreneurship','Supply Chain'],
+                requirement:'Diploma · Entrance Test · Interview', scholarship:true, tuition:'IDR 20–30M/sem', intl:false,
+                about:'Consistently ranked Indonesia\'s best private business school, known for its entrepreneurship-focused curriculum and strong industry connections.',
+                gradient:'linear-gradient(135deg,#065F46,#10B981)', icon:'💼' },
+              { id:9, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'Sampoerna University', full:'Sampoerna University – Business & Management', type:'Private', typeColor:'#F97316',
+                location:'South Jakarta', ranking:'US-Affiliated',
+                majors:['Business Administration','Accounting','International Business'],
+                requirement:'Diploma · TOEFL/IELTS · Interview', scholarship:true, tuition:'IDR 25–40M/sem', intl:false,
+                about:'US-affiliated curriculum in partnership with University of Arizona, providing internationally recognised business degrees in the heart of Jakarta.',
+                gradient:'linear-gradient(135deg,#7C2D12,#EA580C)', icon:'🎯' },
+              { id:10, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'Monash – Business', full:'Monash University Indonesia – Business School', type:'International', typeColor:'#0EA5E9',
+                location:'BSD City, Tangerang', ranking:'QS Top 60 World',
+                majors:['Business Analytics','Finance','Marketing','Economics'],
+                requirement:'IELTS 6.5 · A-Level / IB', scholarship:true, tuition:'IDR 65–95M/sem', intl:true,
+                about:'Globally recognised business degrees with strong connections to the Asia-Pacific business community and world-class faculty from Australia.',
+                gradient:'linear-gradient(135deg,#003087,#0057B8)', icon:'🌏' },
+              { id:11, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'PPM Management', full:'PPM School of Management Jakarta', type:'Private', typeColor:'#F97316',
+                location:'Central Jakarta', ranking:'Top Business School',
+                majors:['Business Administration','Finance','Marketing Management'],
+                requirement:'High School Diploma · Interview', scholarship:false, tuition:'IDR 18–28M/sem', intl:false,
+                about:'A boutique management school in the heart of Jakarta, known for executive education, professional development, and strong corporate partnerships.',
+                gradient:'linear-gradient(135deg,#1E3A5F,#2563EB)', icon:'🏢' },
+              { id:12, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'Binus – Business', full:'Bina Nusantara – Business School', type:'Private', typeColor:'#F97316',
+                location:'West Jakarta', ranking:'Top 5 Private',
+                majors:['International Business','Accounting','Hotel Management'],
+                requirement:'High School Diploma · Entrance Exam', scholarship:true, tuition:'IDR 12–22M/sem', intl:false,
+                about:'Modern business education with a strong focus on digital transformation, global business practices, and entrepreneurship.',
+                gradient:'linear-gradient(135deg,#0E2A47,#1e4d7a)', icon:'📊' },
+
+              // ARTS
+              { id:13, stream:'arts', emoji:'🎨', streamLabel:'Arts & Social Sciences', streamColor:'#A855F7',
+                name:'UI – FIB', full:'Universitas Indonesia – Faculty of Humanities', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 Humanities ID',
+                majors:['Indonesian Literature','History','Archaeology','Philosophy'],
+                requirement:'SNBT · UTBK 620+', scholarship:true, tuition:'IDR 0–5M/sem', intl:false,
+                about:'Indonesia\'s leading humanities faculty offering deep academic study of Indonesian culture, history, and social thought.',
+                gradient:'linear-gradient(135deg,#4C1D95,#7C3AED)', icon:'📚' },
+              { id:14, stream:'arts', emoji:'🎨', streamLabel:'Arts & Social Sciences', streamColor:'#A855F7',
+                name:'UI – FISIP', full:'Universitas Indonesia – Social & Political Sciences', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 Social Sciences',
+                majors:['Communication','Political Science','Sociology','Criminology'],
+                requirement:'SNBT · UTBK 650+', scholarship:true, tuition:'IDR 0–6M/sem', intl:false,
+                about:'Produces Indonesia\'s leading journalists, politicians, diplomats, and social researchers. The most competitive social sciences faculty in the country.',
+                gradient:'linear-gradient(135deg,#5B21B6,#8B5CF6)', icon:'🗳️' },
+              { id:15, stream:'arts', emoji:'🎨', streamLabel:'Arts & Social Sciences', streamColor:'#A855F7',
+                name:'Sampoerna – Arts', full:'Sampoerna University – Liberal Arts & Education', type:'Private', typeColor:'#F97316',
+                location:'South Jakarta', ranking:'US-Affiliated',
+                majors:['Education','Communication','Liberal Arts'],
+                requirement:'Diploma · TOEFL/IELTS · Interview', scholarship:true, tuition:'IDR 25–38M/sem', intl:false,
+                about:'Inspired by the American liberal arts tradition, fostering critical thinking and cross-disciplinary skills for the modern global workplace.',
+                gradient:'linear-gradient(135deg,#7C2D12,#EA580C)', icon:'🎓' },
+              { id:16, stream:'arts', emoji:'🎨', streamLabel:'Arts & Social Sciences', streamColor:'#A855F7',
+                name:'IKJ', full:'Institut Kesenian Jakarta – Jakarta Arts Institute', type:'Public', typeColor:'#10B981',
+                location:'Central Jakarta', ranking:'#1 Arts Institute JKT',
+                majors:['Fine Arts','Film & TV','Theatre','Music'],
+                requirement:'Portfolio · Audition · Interview', scholarship:true, tuition:'IDR 2–8M/sem', intl:false,
+                about:'Jakarta\'s premier arts institute nurturing Indonesia\'s most creative talents in visual arts, performing arts, and film production.',
+                gradient:'linear-gradient(135deg,#831843,#EC4899)', icon:'🎭' },
+              { id:17, stream:'arts', emoji:'🎨', streamLabel:'Arts & Social Sciences', streamColor:'#A855F7',
+                name:'Paramadina', full:'Universitas Paramadina', type:'Private', typeColor:'#F97316',
+                location:'South Jakarta', ranking:'Top Liberal Arts',
+                majors:['Communication','International Relations','Islamic Studies'],
+                requirement:'High School Diploma · Interview', scholarship:true, tuition:'IDR 10–18M/sem', intl:false,
+                about:'Known for progressive Islamic thought and a strong liberal arts tradition, producing public intellectuals, diplomats, and media professionals.',
+                gradient:'linear-gradient(135deg,#1E3A5F,#6366F1)', icon:'🕌' },
+
+              // TECH
+              { id:18, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'UI – Fasilkom', full:'Universitas Indonesia – Computer Science', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 CS Indonesia',
+                majors:['Computer Science','Information Systems','Data Science'],
+                requirement:'SNBT · UTBK 700+', scholarship:true, tuition:'IDR 0–7.5M/sem', intl:false,
+                about:'The most competitive CS faculty in Indonesia, producing the country\'s top software engineers, data scientists, and tech entrepreneurs.',
+                gradient:'linear-gradient(135deg,#881337,#E11D48)', icon:'💡' },
+              { id:19, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'Monash – IT', full:'Monash University Indonesia – Information Technology', type:'International', typeColor:'#0EA5E9',
+                location:'BSD City, Tangerang', ranking:'QS Top 60 World',
+                majors:['Computer Science','Data Science & AI','Cybersecurity','Software Eng'],
+                requirement:'IELTS 6.5 · A-Level / IB', scholarship:true, tuition:'IDR 65–95M/sem', intl:true,
+                about:'Cutting-edge technology degrees with AI, cybersecurity, and data science specialisations. Globally recognised with world-class research facilities.',
+                gradient:'linear-gradient(135deg,#003087,#0057B8)', icon:'🌏' },
+              { id:20, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'Sampoerna – Tech', full:'Sampoerna University – Technology & Informatics', type:'Private', typeColor:'#F97316',
+                location:'South Jakarta', ranking:'US-Affiliated',
+                majors:['Information Technology','Computer Science','Digital Media'],
+                requirement:'Diploma · TOEFL/IELTS · Interview', scholarship:true, tuition:'IDR 25–40M/sem', intl:false,
+                about:'US-standard curriculum combining technology education with Indonesian industry connections, preparing graduates for global tech careers.',
+                gradient:'linear-gradient(135deg,#7C2D12,#EA580C)', icon:'📱' },
+              { id:21, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'Binus – CS', full:'Bina Nusantara – Computer Science', type:'Private', typeColor:'#F97316',
+                location:'West Jakarta', ranking:'#1 Private CS',
+                majors:['Computer Science','Cyber Security','Game Technology','AI'],
+                requirement:'High School Diploma · Entrance Exam', scholarship:true, tuition:'IDR 12–22M/sem', intl:false,
+                about:'Top private CS program in Indonesia, known for game development, cybersecurity, and AI specialisations with strong startup culture.',
+                gradient:'linear-gradient(135deg,#0E2A47,#1e4d7a)', icon:'🎮' },
+              { id:22, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'Telkom University', full:'Telkom University – Jakarta Campus', type:'Private', typeColor:'#F97316',
+                location:'South Jakarta', ranking:'Top Telco & IT',
+                majors:['Informatics','Telecommunications','Digital Business'],
+                requirement:'High School Diploma · Entrance Test', scholarship:true, tuition:'IDR 10–18M/sem', intl:false,
+                about:'Backed by Telkom Indonesia, offering unmatched industry connections in telecommunications, digital infrastructure, and network engineering.',
+                gradient:'linear-gradient(135deg,#DC2626,#991B1B)', icon:'📡' },
+              { id:23, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'Mercu Buana', full:'Universitas Mercu Buana – Faculty of IT', type:'Private', typeColor:'#F97316',
+                location:'West Jakarta', ranking:'Top 15 Private',
+                majors:['Informatics Eng','Information Systems','Visual Communication'],
+                requirement:'High School Diploma', scholarship:true, tuition:'IDR 8–14M/sem', intl:false,
+                about:'Accessible, practical IT education in West Jakarta with strong links to the local creative and tech industry. Great value for money.',
+                gradient:'linear-gradient(135deg,#1F2937,#374151)', icon:'🖥️' }
+          ];
+
+          // ── State ─────────────────────────────────────────────────────
+          let deck = [], saved = [];
+          let currentFilter = 'all', currentType = 'all';
+          let isDragging = false, startX = 0, currentX = 0;
+          let currentLang = 'en';
+
+          const T = {
+              en: {
+                  heroBadge:'🇮🇩 Jakarta · 2026 Academic Destination Guide',
+                  heroTitle:'Swipe to Find Your University',
+                  heroSub:"Explore Jakarta's top universities across all streams. Save the ones you love.",
+                  filterLabel:'Stream', typeLabel:'Type', resetBtn:'Reset Deck',
+                  progressLabel:'Exploring', savedBtn:'Saved',
+                  swipeHint:'← Swipe left to pass · Swipe right to save →',
+                  keyHint:'⌨️ ← pass · → save · ↑ details · Esc close',
+                  emptyTitle:'All done!', emptySub:"You've explored all universities.",
+                  savedLabel:'Saved Universities', savedEmpty:'Swipe right to save universities here',
+                  clearBtn:'Clear All', closeBtn:'Close', saveBtn:'💛 Save This',
+                  aboutLabel:'About', majorsLabel:'Key Majors', requireLabel:'Requirements',
+                  tuitionLabel:'Tuition / Semester', scholarLabel:'Scholarship',
+                  scholarYes:'✅ Available', scholarNo:'❌ Not Available',
+              },
+              kr: {
+                  heroBadge:'🇮🇩 자카르타 · 2026 학업 목적지 가이드',
+                  heroTitle:'스와이프로 대학교를 찾아보세요',
+                  heroSub:'자카르타 최고의 대학교를 탐색하고 마음에 드는 곳을 저장하세요.',
+                  filterLabel:'스트림', typeLabel:'유형', resetBtn:'덱 초기화',
+                  progressLabel:'탐색 중', savedBtn:'저장됨',
+                  swipeHint:'← 왼쪽: 패스 · 오른쪽: 저장 →',
+                  keyHint:'⌨️ ← 패스 · → 저장 · ↑ 상세정보 · Esc 닫기',
+                  emptyTitle:'완료!', emptySub:'모든 대학교를 탐색했습니다.',
+                  savedLabel:'저장된 대학교', savedEmpty:'오른쪽으로 스와이프하여 저장하세요',
+                  clearBtn:'전체 삭제', closeBtn:'닫기', saveBtn:'💛 저장하기',
+                  aboutLabel:'소개', majorsLabel:'주요 전공', requireLabel:'입학 요건',
+                  tuitionLabel:'학기당 등록금', scholarLabel:'장학금',
+                  scholarYes:'✅ 가능', scholarNo:'❌ 없음',
+              }
+          };
+
+          // ── Build & Render Deck ───────────────────────────────────────
+          function buildDeck() {
+              let f = universities;
+              if (currentFilter !== 'all') f = f.filter(u => u.stream === currentFilter);
+              if (currentType   !== 'all') f = f.filter(u => u.type   === currentType);
+              deck = [...f].reverse();
+              renderStack(); updateProgress();
+          }
+
+          function renderStack() {
+              const stack = document.getElementById('cardStack');
+              stack.innerHTML = '';
+              if (deck.length === 0) { stack.appendChild(makeEmpty()); return; }
+              const show = deck.slice(-3).reverse();
+              show.forEach((uni, idx) => {
+                  const card = makeCard(uni);
+                  card.classList.add(idx === 0 ? 'top' : idx === 1 ? 'back-1' : 'back-2');
+                  stack.appendChild(card);
+              });
+              attachDrag(stack.querySelector('.top'));
+          }
+
+          function makeEmpty() {
+              const t = T[currentLang];
+              const d = document.createElement('div');
+              d.style.cssText = 'text-align:center;padding:60px 20px;';
+              d.innerHTML = `<div style="font-size:3rem;margin-bottom:12px">🎓</div>
+                  <p style="font-weight:700;color:#0E2A47;font-size:1.1rem">${t.emptyTitle}</p>
+                  <p style="color:#4A4A4A;font-size:.85rem;margin-top:4px">${t.emptySub}</p>
+                  <button onclick="resetDeck()" style="margin-top:16px;padding:8px 24px;background:#E1A948;color:white;border:none;border-radius:12px;font-weight:600;font-size:.85rem;cursor:pointer">
+                      ↺ ${t.resetBtn}</button>`;
+              return d;
+          }
+
+          function makeCard(uni) {
+              const card = document.createElement('div');
+              card.className = 'uni-card';
+              card.dataset.id = uni.id;
+              card.innerHTML = `
+                  <div class="stamp-like">SAVE</div>
+                  <div class="stamp-pass">PASS</div>
+                  <div class="card-header" style="background:${uni.gradient}">
+                      <div class="card-header-text">
+                          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                              <span style="font-size:1.5rem">${uni.icon}</span>
+                              <span style="font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.2);color:white">${uni.type}</span>
+                              ${uni.intl ? '<span style="font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.7);color:white">🌏 Intl</span>' : ''}
+                          </div>
+                          <h2 style="color:white;font-weight:800;font-size:1.2rem;line-height:1.2">${uni.name}</h2>
+                          <p style="color:rgba(255,255,255,0.8);font-size:.72rem;margin-top:2px">${uni.full}</p>
+                      </div>
+                  </div>
+                  <div style="padding:14px;background:white;flex:1">
+                      <div style="display:flex;align-items:center;gap:4px;font-size:.75rem;color:#4A4A4A;margin-bottom:10px">
+                          <span style="color:#E1A948">📍</span>
+                          <span>${uni.location}</span>
+                          <span style="margin-left:auto;font-weight:600;color:#0E2A47;background:#F7F9FA;padding:2px 8px;border-radius:999px;font-size:.7rem">${uni.ranking}</span>
+                      </div>
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+                          <div class="stat-pill">
+                              <span style="color:#E1A948">💰</span>
+                              <span class="label">Tuition</span>
+                              <span class="value" style="font-size:.68rem">${uni.tuition}</span>
+                          </div>
+                          <div class="stat-pill">
+                              <span style="color:#E1A948">🎓</span>
+                              <span class="label">Stream</span>
+                              <span style="margin-left:auto;font-weight:700;color:${uni.streamColor}">${uni.emoji}</span>
+                          </div>
+                      </div>
+                      <div style="margin-bottom:10px">
+                          <p style="font-size:.72rem;font-weight:700;color:#0E2A47;margin-bottom:5px">Key Majors</p>
+                          <div style="display:flex;flex-wrap:wrap;gap:4px">
+                              ${uni.majors.map(m => `<span style="font-size:.68rem;background:#D4E9F7;color:#0E2A47;padding:2px 8px;border-radius:999px">${m}</span>`).join('')}
+                          </div>
+                      </div>
+                      <div style="display:flex;align-items:center;justify-content:space-between;font-size:.72rem;border-top:1px solid #f3f4f6;padding-top:8px">
+                          <span style="color:#4A4A4A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%">📋 ${uni.requirement}</span>
+                          <span style="font-weight:700;white-space:nowrap;${uni.scholarship ? 'color:#10B981' : 'color:#EF4444'}">
+                              ${uni.scholarship ? '✅ Scholarship' : '❌ No Scholarship'}
+                          </span>
+                      </div>
+                  </div>`;
+              return card;
+          }
+
+          // ── Drag ──────────────────────────────────────────────────────
+          function attachDrag(card) {
+              if (!card) return;
+              card.addEventListener('mousedown', dragStart);
+              card.addEventListener('touchstart', dragStart, { passive: true });
+          }
+          function dragStart(e) {
+              isDragging = true;
+              startX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+              document.addEventListener('mousemove', dragMove);
+              document.addEventListener('touchmove', dragMove, { passive: true });
+              document.addEventListener('mouseup', dragEnd);
+              document.addEventListener('touchend', dragEnd);
+          }
+          function dragMove(e) {
+              if (!isDragging) return;
+              const x = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+              currentX = x - startX;
+              const card = document.querySelector('.uni-card.top');
+              if (!card) return;
+              card.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.07}deg)`;
+              card.querySelector('.stamp-like').style.opacity = currentX > 40  ? Math.min(currentX / 80, 1) : 0;
+              card.querySelector('.stamp-pass').style.opacity = currentX < -40 ? Math.min(-currentX / 80, 1) : 0;
+          }
+          function dragEnd() {
+              isDragging = false;
+              document.removeEventListener('mousemove', dragMove);
+              document.removeEventListener('touchmove', dragMove);
+              document.removeEventListener('mouseup', dragEnd);
+              document.removeEventListener('touchend', dragEnd);
+              const card = document.querySelector('.uni-card.top');
+              if (!card) return;
+              if      (currentX >  80) swipeCard('right');
+              else if (currentX < -80) swipeCard('left');
+              else { card.style.transform = ''; card.querySelector('.stamp-like').style.opacity = 0; card.querySelector('.stamp-pass').style.opacity = 0; }
+              currentX = 0;
+          }
+
+          // ── Swipe ─────────────────────────────────────────────────────
+          function swipeCard(dir) {
+              const card = document.querySelector('.uni-card.top');
+              if (!card) return;
+              const uni = universities.find(u => u.id === parseInt(card.dataset.id));
+              card.classList.add(dir === 'right' ? 'swipe-right' : 'swipe-left');
+              if (dir === 'right' && uni) saveUni(uni);
+              deck = deck.filter(u => u.id !== parseInt(card.dataset.id));
+              setTimeout(() => { renderStack(); updateProgress(); }, 420);
+          }
+
+          // ── Save ──────────────────────────────────────────────────────
+          function saveUni(uni) {
+              if (saved.find(s => s.id === uni.id)) return;
+              saved.push(uni);
+              updateMatchCount(); renderSavedList();
+          }
+          function removeSaved(id) {
+              saved = saved.filter(s => s.id !== id);
+              updateMatchCount(); renderSavedList();
+          }
+          function clearSaved() { saved = []; updateMatchCount(); renderSavedList(); }
+          function updateMatchCount() { document.getElementById('matchCount').textContent = saved.length; }
+
+          function renderSavedList() {
+              const t = T[currentLang];
+              const list = document.getElementById('savedList');
+              document.getElementById('savedActions').classList.toggle('hidden', saved.length === 0);
+              if (saved.length === 0) {
+                  list.innerHTML = `<div style="text-align:center;padding:32px 0;color:#4A4A4A;font-size:.85rem"><div style="font-size:2rem;margin-bottom:8px">💛</div><p>${t.savedEmpty}</p></div>`;
+                  return;
+              }
+              list.innerHTML = saved.map(u => `
+                  <div class="match-card" style="border-color:${u.streamColor};gap:10px">
+                      <div style="width:36px;height:36px;border-radius:50%;background:${u.gradient};display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">${u.icon}</div>
+                      <div style="flex:1;min-width:0">
+                          <p style="font-weight:700;color:#0E2A47;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.name}</p>
+                          <p style="font-size:.72rem;color:#4A4A4A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.location}</p>
+                      </div>
+                      <button onclick="removeSaved(${u.id})" style="color:#FCA5A5;background:none;border:none;cursor:pointer;font-size:1rem;flex-shrink:0" onmouseover="this.style.color='#EF4444'" onmouseout="this.style.color='#FCA5A5'">✕</button>
+                  </div>`).join('');
+          }
+
+          // ── Progress ──────────────────────────────────────────────────
+          function updateProgress() {
+              let total = universities;
+              if (currentFilter !== 'all') total = total.filter(u => u.stream === currentFilter);
+              if (currentType   !== 'all') total = total.filter(u => u.type   === currentType);
+              const done = total.length - deck.length;
+              document.getElementById('progressText').textContent = `${done} / ${total.length}`;
+              document.getElementById('progressBar').style.width = total.length > 0 ? `${(done / total.length) * 100}%` : '0%';
+          }
+
+          // ── Filters ───────────────────────────────────────────────────
+          function setFilter(val, btn) {
+              currentFilter = val;
+              document.querySelectorAll('#filterChips .chip').forEach(c => { c.classList.remove('active'); c.classList.add('inactive'); });
+              btn.classList.add('active'); btn.classList.remove('inactive');
+              buildDeck();
+          }
+          function setType(val, btn) {
+              currentType = val;
+              document.querySelectorAll('#typeChips .chip').forEach(c => { c.classList.remove('active'); c.classList.add('inactive'); });
+              btn.classList.add('active'); btn.classList.remove('inactive');
+              buildDeck();
+          }
+          function resetDeck() { buildDeck(); }
+
+          // ── Modal ─────────────────────────────────────────────────────
+          function openModal() {
+              const card = document.querySelector('.uni-card.top');
+              if (!card) return;
+              const uni = universities.find(u => u.id === parseInt(card.dataset.id));
+              if (!uni) return;
+              const t = T[currentLang];
+              document.getElementById('modalContent').innerHTML = `
+                  <div class="card-header" style="background:${uni.gradient};height:130px;border-radius:20px 20px 0 0">
+                      <div class="card-header-text" style="padding:16px">
+                          <span style="font-size:2rem">${uni.icon}</span>
+                          <h2 style="color:white;font-weight:800;font-size:1.2rem;margin-top:4px">${uni.name}</h2>
+                          <p style="color:rgba(255,255,255,0.8);font-size:.72rem">${uni.full}</p>
+                      </div>
+                  </div>
+                  <div style="padding:20px">
+                      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+                          <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;background:${uni.streamColor}20;color:${uni.streamColor}">${uni.emoji} ${uni.streamLabel}</span>
+                          <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#f3f4f6;color:#4A4A4A">${uni.type}</span>
+                          <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#F7F9FA;color:#0E2A47">${uni.ranking}</span>
+                      </div>
+                      <p style="font-size:.82rem;color:#4A4A4A;line-height:1.6;margin-bottom:14px">${uni.about}</p>
+                      <div style="display:flex;flex-direction:column;gap:8px;font-size:.82rem;border-top:1px solid #f3f4f6;padding-top:12px">
+                          <div style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">${t.majorsLabel}</span><span style="font-weight:700;color:#0E2A47;text-align:right;max-width:55%;font-size:.75rem">${uni.majors.join(' · ')}</span></div>
+                          <div style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">${t.requireLabel}</span><span style="font-weight:700;color:#0E2A47;text-align:right;max-width:55%;font-size:.75rem">${uni.requirement}</span></div>
+                          <div style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">${t.tuitionLabel}</span><span style="font-weight:700;color:#0E2A47">${uni.tuition}</span></div>
+                          <div style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">${t.scholarLabel}</span><span style="font-weight:700;${uni.scholarship ? 'color:#10B981' : 'color:#EF4444'}">${uni.scholarship ? t.scholarYes : t.scholarNo}</span></div>
+                          <div style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">📍 Location</span><span style="font-weight:700;color:#0E2A47">${uni.location}</span></div>
+                      </div>
+                      <div style="display:flex;gap:10px;margin-top:16px">
+                          <button onclick="swipeCard('right');closeModal()" style="flex:1;padding:10px;background:#E1A948;color:white;border:none;border-radius:12px;font-weight:700;font-size:.85rem;cursor:pointer">${t.saveBtn}</button>
+                          <button onclick="closeModal()" style="flex:1;padding:10px;background:#F7F9FA;color:#0E2A47;border:none;border-radius:12px;font-weight:700;font-size:.85rem;cursor:pointer">${t.closeBtn}</button>
+                      </div>
+                  </div>`;
+              document.getElementById('detailModal').classList.remove('hidden');
+          }
+          function closeModal() { document.getElementById('detailModal').classList.add('hidden'); }
+          document.getElementById('detailModal').addEventListener('click', e => { if (e.target === document.getElementById('detailModal')) closeModal(); });
+
+          // ── Saved Modal ───────────────────────────────────────────────
+          function showMatches() {
+              const t = T[currentLang];
+              document.getElementById('savedModalList').innerHTML = saved.length === 0
+                  ? `<p style="text-align:center;color:#4A4A4A;padding:32px 0;font-size:.85rem">${t.savedEmpty}</p>`
+                  : saved.map(u => `
+                      <div class="match-card" style="border-color:${u.streamColor};gap:10px;display:flex;align-items:center;margin-bottom:10px">
+                          <div style="width:40px;height:40px;border-radius:50%;background:${u.gradient};display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0">${u.icon}</div>
+                          <div style="flex:1">
+                              <p style="font-weight:700;color:#0E2A47">${u.name}</p>
+                              <p style="font-size:.72rem;color:#4A4A4A">${u.location} · ${u.ranking}</p>
+                              <p style="font-size:.72rem;color:#4A4A4A;margin-top:2px">${u.requirement}</p>
+                          </div>
+                      </div>`).join('');
+              document.getElementById('savedModal').classList.remove('hidden');
+          }
+          document.getElementById('savedModal').addEventListener('click', e => { if (e.target === document.getElementById('savedModal')) document.getElementById('savedModal').classList.add('hidden'); });
+
+          // ── Language ──────────────────────────────────────────────────
+          function toggleLang(lang) {
+              currentLang = lang;
+              const t = T[lang];
+              document.querySelectorAll('[data-t]').forEach(el => {
+                  const key = el.getAttribute('data-t');
+                  if (t[key]) el.textContent = t[key];
+              });
+              document.getElementById('btnEn').className = lang === 'en'
+                  ? 'px-2 py-1 text-xs rounded bg-white text-brand-navy font-semibold'
+                  : 'px-2 py-1 text-xs rounded bg-transparent text-white font-semibold border border-white';
+              document.getElementById('btnKr').className = lang === 'kr'
+                  ? 'px-2 py-1 text-xs rounded bg-white text-brand-navy font-semibold'
+                  : 'px-2 py-1 text-xs rounded bg-transparent text-white font-semibold border border-white';
+              renderSavedList();
+          }
+
+          // ── Keyboard ──────────────────────────────────────────────────
+          document.addEventListener('keydown', e => {
+              if (e.key === 'ArrowLeft')  swipeCard('left');
+              if (e.key === 'ArrowRight') swipeCard('right');
+              if (e.key === 'ArrowUp')    openModal();
+              if (e.key === 'Escape')     closeModal();
+          });
+
+          // ── Init ──────────────────────────────────────────────────────
+          window.onload = () => { buildDeck(); renderSavedList(); };
+      </script>
+  </body>
+  </html>  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Jakarta University Explorer</title>
+      <script src="https://cdn.tailwindcss.com"></script>
+      <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+      <script>
+          tailwind.config = {
+              theme: {
+                  extend: {
+                      colors: {
+                          brand: {
+                              lightBlue: '#D4E9F7',
+                              gold: '#E1A948',
+                              navy: '#0E2A47',
+                              grey: '#4A4A4A',
+                              mist: '#F7F9FA'
+                          }
+                      }
+                  }
+              }
+          }
+      </script>
+      <style>
+          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+          * { font-family: 'Inter', sans-serif; }
+
+          .card-stack { position: relative; width: 340px; height: 490px; margin: 0 auto; }
+          .uni-card {
+              position: absolute; inset: 0;
+              border-radius: 20px;
+              cursor: grab;
+              user-select: none;
+              transition: transform 0.08s ease;
+              box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+              overflow: hidden;
+              background: white;
+          }
+          .uni-card:active { cursor: grabbing; }
+          .uni-card.back-1 { transform: scale(0.95) translateY(12px); z-index: 1; }
+          .uni-card.back-2 { transform: scale(0.90) translateY(24px); z-index: 0; }
+          .uni-card.top    { z-index: 10; }
+
+          .stamp-like {
+              position: absolute; top: 28px; left: 20px;
+              border: 4px solid #10B981; color: #10B981;
+              font-weight: 800; font-size: 1.4rem; padding: 4px 14px;
+              border-radius: 8px; transform: rotate(-15deg);
+              opacity: 0; transition: opacity 0.15s;
+              text-transform: uppercase; letter-spacing: 2px;
+              background: rgba(255,255,255,0.88); z-index: 20;
+          }
+          .stamp-pass {
+              position: absolute; top: 28px; right: 20px;
+              border: 4px solid #EF4444; color: #EF4444;
+              font-weight: 800; font-size: 1.4rem; padding: 4px 14px;
+              border-radius: 8px; transform: rotate(15deg);
+              opacity: 0; transition: opacity 0.15s;
+              text-transform: uppercase; letter-spacing: 2px;
+              background: rgba(255,255,255,0.88); z-index: 20;
+          }
+
+          .card-header {
+              height: 155px;
+              display: flex; flex-direction: column;
+              justify-content: flex-end;
+              padding: 16px;
+              position: relative;
+          }
+          .card-header::after {
+              content: '';
+              position: absolute; inset: 0;
+              background: linear-gradient(to bottom, transparent 20%, rgba(0,0,0,0.52));
+          }
+          .card-header-text { position: relative; z-index: 2; }
+
+          .stat-pill {
+              display: flex; align-items: center; gap: 6px;
+              background: #F7F9FA; border-radius: 10px;
+              padding: 7px 10px; font-size: 0.75rem;
+          }
+          .stat-pill .label { color: #4A4A4A; }
+          .stat-pill .value { font-weight: 700; color: #0E2A47; margin-left: auto; }
+
+          .match-card {
+              display: flex; align-items: center;
+              background: white; border-radius: 14px;
+              padding: 10px 12px; margin-bottom: 8px;
+              box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+              border-left: 4px solid;
+              transition: transform 0.2s;
+          }
+          .match-card:hover { transform: translateX(4px); }
+
+          .action-btn {
+              width: 58px; height: 58px; border-radius: 50%;
+              display: flex; align-items: center; justify-content: center;
+              font-size: 1.4rem; cursor: pointer; border: none;
+              transition: transform 0.15s, box-shadow 0.15s;
+              box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+          }
+          .action-btn:hover { transform: scale(1.12); box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
+          .btn-pass  { background: white; color: #EF4444; }
+          .btn-info  { background: white; color: #3B82F6; width: 46px; height: 46px; font-size: 1.1rem; }
+          .btn-like  { background: #E1A948; color: white; }
+
+          .chip {
+              padding: 6px 14px; border-radius: 999px; font-size: 0.78rem;
+              font-weight: 600; cursor: pointer; border: 2px solid transparent;
+              transition: all 0.2s; text-align: left;
+          }
+          .chip.active   { border-color: #E1A948; background: #E1A948; color: white; }
+          .chip.inactive { border-color: #e5e7eb; background: white; color: #4A4A4A; }
+
+          .swipe-left  { animation: swipeLeft  0.45s ease forwards; }
+          .swipe-right { animation: swipeRight 0.45s ease forwards; }
+          @keyframes swipeLeft  { to { transform: translateX(-140%) rotate(-25deg); opacity: 0; } }
+          @keyframes swipeRight { to { transform: translateX( 140%) rotate( 25deg); opacity: 0; } }
+
+          .modal-overlay {
+              position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+              z-index: 100; display: flex; align-items: center; justify-content: center;
+              padding: 20px;
+          }
+          .modal-box {
+              background: white; border-radius: 20px; max-width: 420px; width: 100%;
+              max-height: 88vh; overflow-y: auto;
+              box-shadow: 0 30px 80px rgba(0,0,0,0.25);
+          }
+
+          ::-webkit-scrollbar { width: 5px; }
+          ::-webkit-scrollbar-track { background: #F7F9FA; }
+          ::-webkit-scrollbar-thumb { background: #D4E9F7; border-radius: 10px; }
+      </style>
+  </head>
+  <body class="bg-brand-mist min-h-screen">
+
+      <!-- Top Nav -->
+      <nav class="bg-brand-navy text-white px-4 py-3 flex justify-between items-center sticky top-0 z-50 shadow-lg">
+          <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-brand-gold flex items-center justify-center text-xl font-bold">🎓</div>
+              <div>
+                  <p class="font-bold text-sm leading-tight">Jakarta Uni Explorer</p>
+                  <p class="text-brand-gold text-xs">🇮🇩 Find Your University</p>
+              </div>
+          </div>
+          <div class="flex items-center gap-2">
+              <button onclick="showMatches()"
+                  class="relative px-3 py-1.5 bg-brand-gold rounded-lg text-sm font-semibold flex items-center gap-1">
+                  <i class="ri-heart-fill"></i> <span data-t="savedBtn">Saved</span>
+                  <span id="matchCount"
+                      class="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">0</span>
+              </button>
+              <button id="btnEn" onclick="toggleLang('en')"
+                  class="px-2 py-1 text-xs rounded bg-white text-brand-navy font-semibold">EN</button>
+              <button id="btnKr" onclick="toggleLang('kr')"
+                  class="px-2 py-1 text-xs rounded bg-transparent text-white font-semibold border border-white">한</button>
+          </div>
+      </nav>
+
+      <!-- Hero Banner -->
+      <div class="bg-gradient-to-r from-brand-navy to-blue-800 text-white py-6 px-4 text-center">
+          <p class="text-brand-gold text-xs font-semibold uppercase tracking-widest mb-1" data-t="heroBadge">
+              🇮🇩 Jakarta · 2026 Academic Destination Guide
+          </p>
+          <h1 class="text-xl md:text-2xl font-bold" data-t="heroTitle">Swipe to Find Your University</h1>
+          <p class="text-brand-lightBlue text-xs mt-1 max-w-md mx-auto" data-t="heroSub">
+              Explore Jakarta's top universities across all streams. Save the ones you love.
+          </p>
+      </div>
+
+      <!-- Main Layout -->
+      <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col lg:flex-row gap-6">
+
+          <!-- LEFT: Filters -->
+          <aside class="lg:w-56 flex-shrink-0">
+              <div class="bg-white rounded-2xl shadow p-4 sticky top-20">
+                  <p class="text-xs font-bold text-brand-grey uppercase tracking-widest mb-3" data-t="filterLabel">Stream</p>
+                  <div class="flex flex-col gap-2" id="filterChips">
+                      <button onclick="setFilter('all',this)" class="chip active">🎓 All</button>
+                      <button onclick="setFilter('science',this)" class="chip inactive">🔬 Science</button>
+                      <button onclick="setFilter('business',this)" class="chip inactive">📊 Business</button>
+                      <button onclick="setFilter('arts',this)" class="chip inactive">🎨 Arts</button>
+                      <button onclick="setFilter('tech',this)" class="chip inactive">💻 Technology</button>
+                  </div>
+                  <hr class="my-4">
+                  <p class="text-xs font-bold text-brand-grey uppercase tracking-widest mb-3" data-t="typeLabel">Type</p>
+                  <div class="flex flex-col gap-2" id="typeChips">
+                      <button onclick="setType('all',this)" class="chip active">🏛️ All Types</button>
+                      <button onclick="setType('Public',this)" class="chip inactive">🟢 Public</button>
+                      <button onclick="setType('Private',this)" class="chip inactive">🟠 Private</button>
+                      <button onclick="setType('International',this)" class="chip inactive">🌏 International</button>
+                  </div>
+                  <hr class="my-4">
+                  <button onclick="resetDeck()"
+                      class="w-full py-2 bg-brand-lightBlue text-brand-navy text-sm font-semibold rounded-xl hover:bg-opacity-80 transition">
+                      <i class="ri-refresh-line mr-1"></i><span data-t="resetBtn">Reset Deck</span>
+                  </button>
+              </div>
+          </aside>
+
+          <!-- CENTER: Card Stack -->
+          <div class="flex-1 flex flex-col items-center">
+
+              <!-- Progress -->
+              <div class="w-full max-w-sm mb-4">
+                  <div class="flex justify-between text-xs text-brand-grey mb-1">
+                      <span data-t="progressLabel">Exploring</span>
+                      <span id="progressText">0 / 0</span>
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-1.5">
+                      <div id="progressBar" class="bg-brand-gold h-1.5 rounded-full transition-all" style="width:0%"></div>
+                  </div>
+              </div>
+
+              <!-- Card Stack -->
+              <div class="card-stack mb-5" id="cardStack"></div>
+
+              <!-- Hint -->
+              <p class="text-xs text-brand-grey mb-4 text-center" data-t="swipeHint">
+                  ← Swipe left to pass &nbsp;·&nbsp; Swipe right to save →
+              </p>
+
+              <!-- Action Buttons -->
+              <div class="flex items-center gap-4">
+                  <button class="action-btn btn-pass" onclick="swipeCard('left')" title="Pass">✕</button>
+                  <button class="action-btn btn-info" onclick="openModal()" title="Details" style="width:46px;height:46px;font-size:1.1rem;background:white;color:#3B82F6;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;box-shadow:0 4px 14px rgba(0,0,0,0.15);">
+                      <i class="ri-information-line"></i>
+                  </button>
+                  <button class="action-btn btn-like" onclick="swipeCard('right')" title="Save">♥</button>
+              </div>
+              <p class="text-xs text-gray-400 mt-3" data-t="keyHint">⌨️ ← pass · → save · ↑ details · Esc close</p>
+          </div>
+
+          <!-- RIGHT: Saved List -->
+          <aside class="lg:w-72 flex-shrink-0">
+              <div class="bg-white rounded-2xl shadow p-4 sticky top-20 max-h-[80vh] overflow-y-auto">
+                  <p class="text-xs font-bold text-brand-grey uppercase tracking-widest mb-3" data-t="savedLabel">Saved Universities</p>
+                  <div id="savedList">
+                      <div class="text-center py-8 text-brand-grey text-sm">
+                          <div class="text-3xl mb-2">💛</div>
+                          <p data-t="savedEmpty">Swipe right to save universities here</p>
+                      </div>
+                  </div>
+                  <div id="savedActions" class="mt-3 hidden">
+                      <button onclick="clearSaved()"
+                          class="w-full py-2 text-red-400 text-xs font-semibold hover:text-red-600 transition">
+                          <i class="ri-delete-bin-line mr-1"></i><span data-t="clearBtn">Clear All</span>
+                      </button>
+                  </div>
+              </div>
+          </aside>
+      </div>
+
+      <!-- Detail Modal -->
+      <div id="detailModal" class="modal-overlay hidden">
+          <div class="modal-box">
+              <div id="modalContent"></div>
+          </div>
+      </div>
+
+      <!-- Saved Modal (mobile) -->
+      <div id="savedModal" class="modal-overlay hidden">
+          <div class="modal-box p-6">
+              <div class="flex justify-between items-center mb-4">
+                  <h3 class="font-bold text-brand-navy text-lg" data-t="savedLabel">Saved Universities</h3>
+                  <button onclick="document.getElementById('savedModal').classList.add('hidden')"
+                      class="text-brand-grey hover:text-brand-navy text-xl"><i class="ri-close-line"></i></button>
+              </div>
+              <div id="savedModalList"></div>
+          </div>
+      </div>
+
+      <script>
+          // ── Data ──────────────────────────────────────────────────────
+          const universities = [
+              // SCIENCE
+              { id:1, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'UI – FMIPA', full:'Universitas Indonesia – FMIPA', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 Indonesia',
+                majors:['Physics','Chemistry','Biology','Mathematics'],
+                requirement:'SNBT · UTBK 650+', scholarship:true, tuition:'IDR 0–5M/sem', intl:false,
+                about:'The top-ranked science faculty in Indonesia, producing leading researchers and scientists across natural sciences and mathematics.',
+                gradient:'linear-gradient(135deg,#1e3a5f,#2563EB)', icon:'🧪' },
+              { id:2, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'UI – FT', full:'Universitas Indonesia – Faculty of Engineering', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 Engineering ID',
+                majors:['Civil Eng','Electrical Eng','Chemical Eng'],
+                requirement:'SNBT · UTBK 680+', scholarship:true, tuition:'IDR 0–7.5M/sem', intl:false,
+                about:'The most prestigious engineering school in Indonesia with strong industry ties, cutting-edge labs, and a powerful alumni network.',
+                gradient:'linear-gradient(135deg,#1e3a5f,#1D4ED8)', icon:'⚙️' },
+              { id:3, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'Prasetiya Mulya STEM', full:'Prasetiya Mulya School of STEM', type:'Private', typeColor:'#F97316',
+                location:'South Tangerang', ranking:'Top STEM Private',
+                majors:['Food Technology','Biotechnology','Industrial Eng','Environmental Eng'],
+                requirement:'Diploma · Entrance Test · Interview', scholarship:true, tuition:'IDR 15–25M/sem', intl:false,
+                about:'Bridges science and business with applied STEM programs and strong entrepreneurship integration, preparing graduates for industry leadership.',
+                gradient:'linear-gradient(135deg,#7C3AED,#4F46E5)', icon:'🔭' },
+              { id:4, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'Monash – Science', full:'Monash University Indonesia – Science', type:'International', typeColor:'#0EA5E9',
+                location:'BSD City, Tangerang', ranking:'QS Top 60 World',
+                majors:['Data Science','Environmental Sci','Biomedical Sci'],
+                requirement:'IELTS 6.5 · A-Level / IB', scholarship:true, tuition:'IDR 60–90M/sem', intl:true,
+                about:'World-class Australian science education in Indonesia. Globally recognised degrees with strong research excellence and international faculty.',
+                gradient:'linear-gradient(135deg,#003087,#0057B8)', icon:'🌏' },
+              { id:5, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'Trisakti University', full:'Universitas Trisakti – Industrial Technology', type:'Private', typeColor:'#F97316',
+                location:'West Jakarta', ranking:'Top 10 Private',
+                majors:['Industrial Eng','Architecture','Petroleum Eng'],
+                requirement:'High School Diploma · Interview', scholarship:true, tuition:'IDR 10–18M/sem', intl:false,
+                about:'One of Jakarta\'s oldest private universities, renowned for engineering and architecture with strong alumni networks across Indonesian industry.',
+                gradient:'linear-gradient(135deg,#991B1B,#DC2626)', icon:'🏗️' },
+              { id:6, stream:'science', emoji:'🔬', streamLabel:'Science & Engineering', streamColor:'#3B82F6',
+                name:'Binus – Engineering', full:'Bina Nusantara – Engineering', type:'Private', typeColor:'#F97316',
+                location:'West Jakarta', ranking:'Top 5 Private',
+                majors:['Mechanical Eng','Civil Eng','Food Technology'],
+                requirement:'High School Diploma · Entrance Exam', scholarship:true, tuition:'IDR 12–20M/sem', intl:false,
+                about:'One of Indonesia\'s most innovative private universities, consistently ranked top for technology and engineering with modern facilities.',
+                gradient:'linear-gradient(135deg,#0E2A47,#1e4d7a)', icon:'🛠️' },
+
+              // BUSINESS
+              { id:7, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'UI – FEB', full:'Universitas Indonesia – Faculty of Economics & Business', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 Business ID',
+                majors:['Management','Accounting','Economics','Islamic Economics'],
+                requirement:'SNBT · UTBK 670+', scholarship:true, tuition:'IDR 0–7.5M/sem', intl:false,
+                about:'The premier business and economics faculty in Indonesia, producing top executives, economists, and policymakers for decades.',
+                gradient:'linear-gradient(135deg,#064E3B,#059669)', icon:'📈' },
+              { id:8, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'Prasetiya Mulya Business', full:'Prasetiya Mulya Business School', type:'Private', typeColor:'#F97316',
+                location:'South Tangerang', ranking:'#1 Private Business',
+                majors:['Business Management','Entrepreneurship','Supply Chain'],
+                requirement:'Diploma · Entrance Test · Interview', scholarship:true, tuition:'IDR 20–30M/sem', intl:false,
+                about:'Consistently ranked Indonesia\'s best private business school, known for its entrepreneurship-focused curriculum and strong industry connections.',
+                gradient:'linear-gradient(135deg,#065F46,#10B981)', icon:'💼' },
+              { id:9, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'Sampoerna University', full:'Sampoerna University – Business & Management', type:'Private', typeColor:'#F97316',
+                location:'South Jakarta', ranking:'US-Affiliated',
+                majors:['Business Administration','Accounting','International Business'],
+                requirement:'Diploma · TOEFL/IELTS · Interview', scholarship:true, tuition:'IDR 25–40M/sem', intl:false,
+                about:'US-affiliated curriculum in partnership with University of Arizona, providing internationally recognised business degrees in the heart of Jakarta.',
+                gradient:'linear-gradient(135deg,#7C2D12,#EA580C)', icon:'🎯' },
+              { id:10, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'Monash – Business', full:'Monash University Indonesia – Business School', type:'International', typeColor:'#0EA5E9',
+                location:'BSD City, Tangerang', ranking:'QS Top 60 World',
+                majors:['Business Analytics','Finance','Marketing','Economics'],
+                requirement:'IELTS 6.5 · A-Level / IB', scholarship:true, tuition:'IDR 65–95M/sem', intl:true,
+                about:'Globally recognised business degrees with strong connections to the Asia-Pacific business community and world-class faculty from Australia.',
+                gradient:'linear-gradient(135deg,#003087,#0057B8)', icon:'🌏' },
+              { id:11, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'PPM Management', full:'PPM School of Management Jakarta', type:'Private', typeColor:'#F97316',
+                location:'Central Jakarta', ranking:'Top Business School',
+                majors:['Business Administration','Finance','Marketing Management'],
+                requirement:'High School Diploma · Interview', scholarship:false, tuition:'IDR 18–28M/sem', intl:false,
+                about:'A boutique management school in the heart of Jakarta, known for executive education, professional development, and strong corporate partnerships.',
+                gradient:'linear-gradient(135deg,#1E3A5F,#2563EB)', icon:'🏢' },
+              { id:12, stream:'business', emoji:'📊', streamLabel:'Business & Economics', streamColor:'#10B981',
+                name:'Binus – Business', full:'Bina Nusantara – Business School', type:'Private', typeColor:'#F97316',
+                location:'West Jakarta', ranking:'Top 5 Private',
+                majors:['International Business','Accounting','Hotel Management'],
+                requirement:'High School Diploma · Entrance Exam', scholarship:true, tuition:'IDR 12–22M/sem', intl:false,
+                about:'Modern business education with a strong focus on digital transformation, global business practices, and entrepreneurship.',
+                gradient:'linear-gradient(135deg,#0E2A47,#1e4d7a)', icon:'📊' },
+
+              // ARTS
+              { id:13, stream:'arts', emoji:'🎨', streamLabel:'Arts & Social Sciences', streamColor:'#A855F7',
+                name:'UI – FIB', full:'Universitas Indonesia – Faculty of Humanities', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 Humanities ID',
+                majors:['Indonesian Literature','History','Archaeology','Philosophy'],
+                requirement:'SNBT · UTBK 620+', scholarship:true, tuition:'IDR 0–5M/sem', intl:false,
+                about:'Indonesia\'s leading humanities faculty offering deep academic study of Indonesian culture, history, and social thought.',
+                gradient:'linear-gradient(135deg,#4C1D95,#7C3AED)', icon:'📚' },
+              { id:14, stream:'arts', emoji:'🎨', streamLabel:'Arts & Social Sciences', streamColor:'#A855F7',
+                name:'UI – FISIP', full:'Universitas Indonesia – Social & Political Sciences', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 Social Sciences',
+                majors:['Communication','Political Science','Sociology','Criminology'],
+                requirement:'SNBT · UTBK 650+', scholarship:true, tuition:'IDR 0–6M/sem', intl:false,
+                about:'Produces Indonesia\'s leading journalists, politicians, diplomats, and social researchers. The most competitive social sciences faculty in the country.',
+                gradient:'linear-gradient(135deg,#5B21B6,#8B5CF6)', icon:'🗳️' },
+              { id:15, stream:'arts', emoji:'🎨', streamLabel:'Arts & Social Sciences', streamColor:'#A855F7',
+                name:'Sampoerna – Arts', full:'Sampoerna University – Liberal Arts & Education', type:'Private', typeColor:'#F97316',
+                location:'South Jakarta', ranking:'US-Affiliated',
+                majors:['Education','Communication','Liberal Arts'],
+                requirement:'Diploma · TOEFL/IELTS · Interview', scholarship:true, tuition:'IDR 25–38M/sem', intl:false,
+                about:'Inspired by the American liberal arts tradition, fostering critical thinking and cross-disciplinary skills for the modern global workplace.',
+                gradient:'linear-gradient(135deg,#7C2D12,#EA580C)', icon:'🎓' },
+              { id:16, stream:'arts', emoji:'🎨', streamLabel:'Arts & Social Sciences', streamColor:'#A855F7',
+                name:'IKJ', full:'Institut Kesenian Jakarta – Jakarta Arts Institute', type:'Public', typeColor:'#10B981',
+                location:'Central Jakarta', ranking:'#1 Arts Institute JKT',
+                majors:['Fine Arts','Film & TV','Theatre','Music'],
+                requirement:'Portfolio · Audition · Interview', scholarship:true, tuition:'IDR 2–8M/sem', intl:false,
+                about:'Jakarta\'s premier arts institute nurturing Indonesia\'s most creative talents in visual arts, performing arts, and film production.',
+                gradient:'linear-gradient(135deg,#831843,#EC4899)', icon:'🎭' },
+              { id:17, stream:'arts', emoji:'🎨', streamLabel:'Arts & Social Sciences', streamColor:'#A855F7',
+                name:'Paramadina', full:'Universitas Paramadina', type:'Private', typeColor:'#F97316',
+                location:'South Jakarta', ranking:'Top Liberal Arts',
+                majors:['Communication','International Relations','Islamic Studies'],
+                requirement:'High School Diploma · Interview', scholarship:true, tuition:'IDR 10–18M/sem', intl:false,
+                about:'Known for progressive Islamic thought and a strong liberal arts tradition, producing public intellectuals, diplomats, and media professionals.',
+                gradient:'linear-gradient(135deg,#1E3A5F,#6366F1)', icon:'🕌' },
+
+              // TECH
+              { id:18, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'UI – Fasilkom', full:'Universitas Indonesia – Computer Science', type:'Public', typeColor:'#10B981',
+                location:'Depok, Jakarta', ranking:'#1 CS Indonesia',
+                majors:['Computer Science','Information Systems','Data Science'],
+                requirement:'SNBT · UTBK 700+', scholarship:true, tuition:'IDR 0–7.5M/sem', intl:false,
+                about:'The most competitive CS faculty in Indonesia, producing the country\'s top software engineers, data scientists, and tech entrepreneurs.',
+                gradient:'linear-gradient(135deg,#881337,#E11D48)', icon:'💡' },
+              { id:19, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'Monash – IT', full:'Monash University Indonesia – Information Technology', type:'International', typeColor:'#0EA5E9',
+                location:'BSD City, Tangerang', ranking:'QS Top 60 World',
+                majors:['Computer Science','Data Science & AI','Cybersecurity','Software Eng'],
+                requirement:'IELTS 6.5 · A-Level / IB', scholarship:true, tuition:'IDR 65–95M/sem', intl:true,
+                about:'Cutting-edge technology degrees with AI, cybersecurity, and data science specialisations. Globally recognised with world-class research facilities.',
+                gradient:'linear-gradient(135deg,#003087,#0057B8)', icon:'🌏' },
+              { id:20, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'Sampoerna – Tech', full:'Sampoerna University – Technology & Informatics', type:'Private', typeColor:'#F97316',
+                location:'South Jakarta', ranking:'US-Affiliated',
+                majors:['Information Technology','Computer Science','Digital Media'],
+                requirement:'Diploma · TOEFL/IELTS · Interview', scholarship:true, tuition:'IDR 25–40M/sem', intl:false,
+                about:'US-standard curriculum combining technology education with Indonesian industry connections, preparing graduates for global tech careers.',
+                gradient:'linear-gradient(135deg,#7C2D12,#EA580C)', icon:'📱' },
+              { id:21, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'Binus – CS', full:'Bina Nusantara – Computer Science', type:'Private', typeColor:'#F97316',
+                location:'West Jakarta', ranking:'#1 Private CS',
+                majors:['Computer Science','Cyber Security','Game Technology','AI'],
+                requirement:'High School Diploma · Entrance Exam', scholarship:true, tuition:'IDR 12–22M/sem', intl:false,
+                about:'Top private CS program in Indonesia, known for game development, cybersecurity, and AI specialisations with strong startup culture.',
+                gradient:'linear-gradient(135deg,#0E2A47,#1e4d7a)', icon:'🎮' },
+              { id:22, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'Telkom University', full:'Telkom University – Jakarta Campus', type:'Private', typeColor:'#F97316',
+                location:'South Jakarta', ranking:'Top Telco & IT',
+                majors:['Informatics','Telecommunications','Digital Business'],
+                requirement:'High School Diploma · Entrance Test', scholarship:true, tuition:'IDR 10–18M/sem', intl:false,
+                about:'Backed by Telkom Indonesia, offering unmatched industry connections in telecommunications, digital infrastructure, and network engineering.',
+                gradient:'linear-gradient(135deg,#DC2626,#991B1B)', icon:'📡' },
+              { id:23, stream:'tech', emoji:'💻', streamLabel:'Technology & IT', streamColor:'#F43F5E',
+                name:'Mercu Buana', full:'Universitas Mercu Buana – Faculty of IT', type:'Private', typeColor:'#F97316',
+                location:'West Jakarta', ranking:'Top 15 Private',
+                majors:['Informatics Eng','Information Systems','Visual Communication'],
+                requirement:'High School Diploma', scholarship:true, tuition:'IDR 8–14M/sem', intl:false,
+                about:'Accessible, practical IT education in West Jakarta with strong links to the local creative and tech industry. Great value for money.',
+                gradient:'linear-gradient(135deg,#1F2937,#374151)', icon:'🖥️' }
+          ];
+
+          // ── State ─────────────────────────────────────────────────────
+          let deck = [], saved = [];
+          let currentFilter = 'all', currentType = 'all';
+          let isDragging = false, startX = 0, currentX = 0;
+          let currentLang = 'en';
+
+          const T = {
+              en: {
+                  heroBadge:'🇮🇩 Jakarta · 2026 Academic Destination Guide',
+                  heroTitle:'Swipe to Find Your University',
+                  heroSub:"Explore Jakarta's top universities across all streams. Save the ones you love.",
+                  filterLabel:'Stream', typeLabel:'Type', resetBtn:'Reset Deck',
+                  progressLabel:'Exploring', savedBtn:'Saved',
+                  swipeHint:'← Swipe left to pass · Swipe right to save →',
+                  keyHint:'⌨️ ← pass · → save · ↑ details · Esc close',
+                  emptyTitle:'All done!', emptySub:"You've explored all universities.",
+                  savedLabel:'Saved Universities', savedEmpty:'Swipe right to save universities here',
+                  clearBtn:'Clear All', closeBtn:'Close', saveBtn:'💛 Save This',
+                  aboutLabel:'About', majorsLabel:'Key Majors', requireLabel:'Requirements',
+                  tuitionLabel:'Tuition / Semester', scholarLabel:'Scholarship',
+                  scholarYes:'✅ Available', scholarNo:'❌ Not Available',
+              },
+              kr: {
+                  heroBadge:'🇮🇩 자카르타 · 2026 학업 목적지 가이드',
+                  heroTitle:'스와이프로 대학교를 찾아보세요',
+                  heroSub:'자카르타 최고의 대학교를 탐색하고 마음에 드는 곳을 저장하세요.',
+                  filterLabel:'스트림', typeLabel:'유형', resetBtn:'덱 초기화',
+                  progressLabel:'탐색 중', savedBtn:'저장됨',
+                  swipeHint:'← 왼쪽: 패스 · 오른쪽: 저장 →',
+                  keyHint:'⌨️ ← 패스 · → 저장 · ↑ 상세정보 · Esc 닫기',
+                  emptyTitle:'완료!', emptySub:'모든 대학교를 탐색했습니다.',
+                  savedLabel:'저장된 대학교', savedEmpty:'오른쪽으로 스와이프하여 저장하세요',
+                  clearBtn:'전체 삭제', closeBtn:'닫기', saveBtn:'💛 저장하기',
+                  aboutLabel:'소개', majorsLabel:'주요 전공', requireLabel:'입학 요건',
+                  tuitionLabel:'학기당 등록금', scholarLabel:'장학금',
+                  scholarYes:'✅ 가능', scholarNo:'❌ 없음',
+              }
+          };
+
+          // ── Build & Render Deck ───────────────────────────────────────
+          function buildDeck() {
+              let f = universities;
+              if (currentFilter !== 'all') f = f.filter(u => u.stream === currentFilter);
+              if (currentType   !== 'all') f = f.filter(u => u.type   === currentType);
+              deck = [...f].reverse();
+              renderStack(); updateProgress();
+          }
+
+          function renderStack() {
+              const stack = document.getElementById('cardStack');
+              stack.innerHTML = '';
+              if (deck.length === 0) { stack.appendChild(makeEmpty()); return; }
+              const show = deck.slice(-3).reverse();
+              show.forEach((uni, idx) => {
+                  const card = makeCard(uni);
+                  card.classList.add(idx === 0 ? 'top' : idx === 1 ? 'back-1' : 'back-2');
+                  stack.appendChild(card);
+              });
+              attachDrag(stack.querySelector('.top'));
+          }
+
+          function makeEmpty() {
+              const t = T[currentLang];
+              const d = document.createElement('div');
+              d.style.cssText = 'text-align:center;padding:60px 20px;';
+              d.innerHTML = `<div style="font-size:3rem;margin-bottom:12px">🎓</div>
+                  <p style="font-weight:700;color:#0E2A47;font-size:1.1rem">${t.emptyTitle}</p>
+                  <p style="color:#4A4A4A;font-size:.85rem;margin-top:4px">${t.emptySub}</p>
+                  <button onclick="resetDeck()" style="margin-top:16px;padding:8px 24px;background:#E1A948;color:white;border:none;border-radius:12px;font-weight:600;font-size:.85rem;cursor:pointer">
+                      ↺ ${t.resetBtn}</button>`;
+              return d;
+          }
+
+          function makeCard(uni) {
+              const card = document.createElement('div');
+              card.className = 'uni-card';
+              card.dataset.id = uni.id;
+              card.innerHTML = `
+                  <div class="stamp-like">SAVE</div>
+                  <div class="stamp-pass">PASS</div>
+                  <div class="card-header" style="background:${uni.gradient}">
+                      <div class="card-header-text">
+                          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                              <span style="font-size:1.5rem">${uni.icon}</span>
+                              <span style="font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,0.2);color:white">${uni.type}</span>
+                              ${uni.intl ? '<span style="font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.7);color:white">🌏 Intl</span>' : ''}
+                          </div>
+                          <h2 style="color:white;font-weight:800;font-size:1.2rem;line-height:1.2">${uni.name}</h2>
+                          <p style="color:rgba(255,255,255,0.8);font-size:.72rem;margin-top:2px">${uni.full}</p>
+                      </div>
+                  </div>
+                  <div style="padding:14px;background:white;flex:1">
+                      <div style="display:flex;align-items:center;gap:4px;font-size:.75rem;color:#4A4A4A;margin-bottom:10px">
+                          <span style="color:#E1A948">📍</span>
+                          <span>${uni.location}</span>
+                          <span style="margin-left:auto;font-weight:600;color:#0E2A47;background:#F7F9FA;padding:2px 8px;border-radius:999px;font-size:.7rem">${uni.ranking}</span>
+                      </div>
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+                          <div class="stat-pill">
+                              <span style="color:#E1A948">💰</span>
+                              <span class="label">Tuition</span>
+                              <span class="value" style="font-size:.68rem">${uni.tuition}</span>
+                          </div>
+                          <div class="stat-pill">
+                              <span style="color:#E1A948">🎓</span>
+                              <span class="label">Stream</span>
+                              <span style="margin-left:auto;font-weight:700;color:${uni.streamColor}">${uni.emoji}</span>
+                          </div>
+                      </div>
+                      <div style="margin-bottom:10px">
+                          <p style="font-size:.72rem;font-weight:700;color:#0E2A47;margin-bottom:5px">Key Majors</p>
+                          <div style="display:flex;flex-wrap:wrap;gap:4px">
+                              ${uni.majors.map(m => `<span style="font-size:.68rem;background:#D4E9F7;color:#0E2A47;padding:2px 8px;border-radius:999px">${m}</span>`).join('')}
+                          </div>
+                      </div>
+                      <div style="display:flex;align-items:center;justify-content:space-between;font-size:.72rem;border-top:1px solid #f3f4f6;padding-top:8px">
+                          <span style="color:#4A4A4A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%">📋 ${uni.requirement}</span>
+                          <span style="font-weight:700;white-space:nowrap;${uni.scholarship ? 'color:#10B981' : 'color:#EF4444'}">
+                              ${uni.scholarship ? '✅ Scholarship' : '❌ No Scholarship'}
+                          </span>
+                      </div>
+                  </div>`;
+              return card;
+          }
+
+          // ── Drag ──────────────────────────────────────────────────────
+          function attachDrag(card) {
+              if (!card) return;
+              card.addEventListener('mousedown', dragStart);
+              card.addEventListener('touchstart', dragStart, { passive: true });
+          }
+          function dragStart(e) {
+              isDragging = true;
+              startX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+              document.addEventListener('mousemove', dragMove);
+              document.addEventListener('touchmove', dragMove, { passive: true });
+              document.addEventListener('mouseup', dragEnd);
+              document.addEventListener('touchend', dragEnd);
+          }
+          function dragMove(e) {
+              if (!isDragging) return;
+              const x = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+              currentX = x - startX;
+              const card = document.querySelector('.uni-card.top');
+              if (!card) return;
+              card.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.07}deg)`;
+              card.querySelector('.stamp-like').style.opacity = currentX > 40  ? Math.min(currentX / 80, 1) : 0;
+              card.querySelector('.stamp-pass').style.opacity = currentX < -40 ? Math.min(-currentX / 80, 1) : 0;
+          }
+          function dragEnd() {
+              isDragging = false;
+              document.removeEventListener('mousemove', dragMove);
+              document.removeEventListener('touchmove', dragMove);
+              document.removeEventListener('mouseup', dragEnd);
+              document.removeEventListener('touchend', dragEnd);
+              const card = document.querySelector('.uni-card.top');
+              if (!card) return;
+              if      (currentX >  80) swipeCard('right');
+              else if (currentX < -80) swipeCard('left');
+              else { card.style.transform = ''; card.querySelector('.stamp-like').style.opacity = 0; card.querySelector('.stamp-pass').style.opacity = 0; }
+              currentX = 0;
+          }
+
+          // ── Swipe ─────────────────────────────────────────────────────
+          function swipeCard(dir) {
+              const card = document.querySelector('.uni-card.top');
+              if (!card) return;
+              const uni = universities.find(u => u.id === parseInt(card.dataset.id));
+              card.classList.add(dir === 'right' ? 'swipe-right' : 'swipe-left');
+              if (dir === 'right' && uni) saveUni(uni);
+              deck = deck.filter(u => u.id !== parseInt(card.dataset.id));
+              setTimeout(() => { renderStack(); updateProgress(); }, 420);
+          }
+
+          // ── Save ──────────────────────────────────────────────────────
+          function saveUni(uni) {
+              if (saved.find(s => s.id === uni.id)) return;
+              saved.push(uni);
+              updateMatchCount(); renderSavedList();
+          }
+          function removeSaved(id) {
+              saved = saved.filter(s => s.id !== id);
+              updateMatchCount(); renderSavedList();
+          }
+          function clearSaved() { saved = []; updateMatchCount(); renderSavedList(); }
+          function updateMatchCount() { document.getElementById('matchCount').textContent = saved.length; }
+
+          function renderSavedList() {
+              const t = T[currentLang];
+              const list = document.getElementById('savedList');
+              document.getElementById('savedActions').classList.toggle('hidden', saved.length === 0);
+              if (saved.length === 0) {
+                  list.innerHTML = `<div style="text-align:center;padding:32px 0;color:#4A4A4A;font-size:.85rem"><div style="font-size:2rem;margin-bottom:8px">💛</div><p>${t.savedEmpty}</p></div>`;
+                  return;
+              }
+              list.innerHTML = saved.map(u => `
+                  <div class="match-card" style="border-color:${u.streamColor};gap:10px">
+                      <div style="width:36px;height:36px;border-radius:50%;background:${u.gradient};display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">${u.icon}</div>
+                      <div style="flex:1;min-width:0">
+                          <p style="font-weight:700;color:#0E2A47;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.name}</p>
+                          <p style="font-size:.72rem;color:#4A4A4A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${u.location}</p>
+                      </div>
+                      <button onclick="removeSaved(${u.id})" style="color:#FCA5A5;background:none;border:none;cursor:pointer;font-size:1rem;flex-shrink:0" onmouseover="this.style.color='#EF4444'" onmouseout="this.style.color='#FCA5A5'">✕</button>
+                  </div>`).join('');
+          }
+
+          // ── Progress ──────────────────────────────────────────────────
+          function updateProgress() {
+              let total = universities;
+              if (currentFilter !== 'all') total = total.filter(u => u.stream === currentFilter);
+              if (currentType   !== 'all') total = total.filter(u => u.type   === currentType);
+              const done = total.length - deck.length;
+              document.getElementById('progressText').textContent = `${done} / ${total.length}`;
+              document.getElementById('progressBar').style.width = total.length > 0 ? `${(done / total.length) * 100}%` : '0%';
+          }
+
+          // ── Filters ───────────────────────────────────────────────────
+          function setFilter(val, btn) {
+              currentFilter = val;
+              document.querySelectorAll('#filterChips .chip').forEach(c => { c.classList.remove('active'); c.classList.add('inactive'); });
+              btn.classList.add('active'); btn.classList.remove('inactive');
+              buildDeck();
+          }
+          function setType(val, btn) {
+              currentType = val;
+              document.querySelectorAll('#typeChips .chip').forEach(c => { c.classList.remove('active'); c.classList.add('inactive'); });
+              btn.classList.add('active'); btn.classList.remove('inactive');
+              buildDeck();
+          }
+          function resetDeck() { buildDeck(); }
+
+          // ── Modal ─────────────────────────────────────────────────────
+          function openModal() {
+              const card = document.querySelector('.uni-card.top');
+              if (!card) return;
+              const uni = universities.find(u => u.id === parseInt(card.dataset.id));
+              if (!uni) return;
+              const t = T[currentLang];
+              document.getElementById('modalContent').innerHTML = `
+                  <div class="card-header" style="background:${uni.gradient};height:130px;border-radius:20px 20px 0 0">
+                      <div class="card-header-text" style="padding:16px">
+                          <span style="font-size:2rem">${uni.icon}</span>
+                          <h2 style="color:white;font-weight:800;font-size:1.2rem;margin-top:4px">${uni.name}</h2>
+                          <p style="color:rgba(255,255,255,0.8);font-size:.72rem">${uni.full}</p>
+                      </div>
+                  </div>
+                  <div style="padding:20px">
+                      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+                          <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;background:${uni.streamColor}20;color:${uni.streamColor}">${uni.emoji} ${uni.streamLabel}</span>
+                          <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#f3f4f6;color:#4A4A4A">${uni.type}</span>
+                          <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#F7F9FA;color:#0E2A47">${uni.ranking}</span>
+                      </div>
+                      <p style="font-size:.82rem;color:#4A4A4A;line-height:1.6;margin-bottom:14px">${uni.about}</p>
+                      <div style="display:flex;flex-direction:column;gap:8px;font-size:.82rem;border-top:1px solid #f3f4f6;padding-top:12px">
+                          <div style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">${t.majorsLabel}</span><span style="font-weight:700;color:#0E2A47;text-align:right;max-width:55%;font-size:.75rem">${uni.majors.join(' · ')}</span></div>
+                          <div style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">${t.requireLabel}</span><span style="font-weight:700;color:#0E2A47;text-align:right;max-width:55%;font-size:.75rem">${uni.requirement}</span></div>
+                          <div style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">${t.tuitionLabel}</span><span style="font-weight:700;color:#0E2A47">${uni.tuition}</span></div>
+                          <div style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">${t.scholarLabel}</span><span style="font-weight:700;${uni.scholarship ? 'color:#10B981' : 'color:#EF4444'}">${uni.scholarship ? t.scholarYes : t.scholarNo}</span></div>
+                          <div style="display:flex;justify-content:space-between"><span style="color:#4A4A4A">📍 Location</span><span style="font-weight:700;color:#0E2A47">${uni.location}</span></div>
+                      </div>
+                      <div style="display:flex;gap:10px;margin-top:16px">
+                          <button onclick="swipeCard('right');closeModal()" style="flex:1;padding:10px;background:#E1A948;color:white;border:none;border-radius:12px;font-weight:700;font-size:.85rem;cursor:pointer">${t.saveBtn}</button>
+                          <button onclick="closeModal()" style="flex:1;padding:10px;background:#F7F9FA;color:#0E2A47;border:none;border-radius:12px;font-weight:700;font-size:.85rem;cursor:pointer">${t.closeBtn}</button>
+                      </div>
+                  </div>`;
+              document.getElementById('detailModal').classList.remove('hidden');
+          }
+          function closeModal() { document.getElementById('detailModal').classList.add('hidden'); }
+          document.getElementById('detailModal').addEventListener('click', e => { if (e.target === document.getElementById('detailModal')) closeModal(); });
+
+          // ── Saved Modal ───────────────────────────────────────────────
+          function showMatches() {
+              const t = T[currentLang];
+              document.getElementById('savedModalList').innerHTML = saved.length === 0
+                  ? `<p style="text-align:center;color:#4A4A4A;padding:32px 0;font-size:.85rem">${t.savedEmpty}</p>`
+                  : saved.map(u => `
+                      <div class="match-card" style="border-color:${u.streamColor};gap:10px;display:flex;align-items:center;margin-bottom:10px">
+                          <div style="width:40px;height:40px;border-radius:50%;background:${u.gradient};display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0">${u.icon}</div>
+                          <div style="flex:1">
+                              <p style="font-weight:700;color:#0E2A47">${u.name}</p>
+                              <p style="font-size:.72rem;color:#4A4A4A">${u.location} · ${u.ranking}</p>
+                              <p style="font-size:.72rem;color:#4A4A4A;margin-top:2px">${u.requirement}</p>
+                          </div>
+                      </div>`).join('');
+              document.getElementById('savedModal').classList.remove('hidden');
+          }
+          document.getElementById('savedModal').addEventListener('click', e => { if (e.target === document.getElementById('savedModal')) document.getElementById('savedModal').classList.add('hidden'); });
+
+          // ── Language ──────────────────────────────────────────────────
+          function toggleLang(lang) {
+              currentLang = lang;
+              const t = T[lang];
+              document.querySelectorAll('[data-t]').forEach(el => {
+                  const key = el.getAttribute('data-t');
+                  if (t[key]) el.textContent = t[key];
+              });
+              document.getElementById('btnEn').className = lang === 'en'
+                  ? 'px-2 py-1 text-xs rounded bg-white text-brand-navy font-semibold'
+                  : 'px-2 py-1 text-xs rounded bg-transparent text-white font-semibold border border-white';
+              document.getElementById('btnKr').className = lang === 'kr'
+                  ? 'px-2 py-1 text-xs rounded bg-white text-brand-navy font-semibold'
+                  : 'px-2 py-1 text-xs rounded bg-transparent text-white font-semibold border border-white';
+              renderSavedList();
+          }
+
+          // ── Keyboard ──────────────────────────────────────────────────
+          document.addEventListener('keydown', e => {
+              if (e.key === 'ArrowLeft')  swipeCard('left');
+              if (e.key === 'ArrowRight') swipeCard('right');
+              if (e.key === 'ArrowUp')    openModal();
+              if (e.key === 'Escape')     closeModal();
+          });
+
+          // ── Init ──────────────────────────────────────────────────────
+          window.onload = () => { buildDeck(); renderSavedList(); };
+      </script>
+  </body>
+  </html>
